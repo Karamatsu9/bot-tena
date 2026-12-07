@@ -36,6 +36,11 @@ const {
     handleTempVoiceComponentInteraction
 } = require('./utils/tempVoiceManager');
 const { handleTempVoicePrefix } = require('./commands/tempvoice');
+const {
+    initMusic,
+    handleMusicComponentInteraction,
+    handleMusicPrefix
+} = require('./utils/musicHandler');
 
 // Validasi Token
 if (!process.env.DISCORD_TOKEN || process.env.DISCORD_TOKEN === 'your_bot_token_here') {
@@ -52,7 +57,7 @@ const client = new Client({
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.GuildMembers, // Diperlukan untuk mendeteksi member baru bergabung (Welcome Message)
         GatewayIntentBits.GuildMessageReactions, // Diperlukan untuk mendeteksi emoji reaction (Reaction Role)
-        GatewayIntentBits.GuildVoiceStates // Diperlukan untuk fitur TempVoice
+        GatewayIntentBits.GuildVoiceStates // Diperlukan untuk fitur TempVoice & Music
     ],
     partials: [
         Partials.Message,
@@ -87,7 +92,7 @@ const client = new Client({
     }
 });
 
-// Koleksi Slash Commands (Otomatis memuat commands/remind.js, commands/ask.js, dll)
+// Koleksi Slash Commands (Otomatis memuat commands/remind.js, commands/ask.js, commands/play.js, dll)
 client.commands = new Collection();
 const commandsPath = path.join(__dirname, 'commands');
 if (fs.existsSync(commandsPath)) {
@@ -105,10 +110,11 @@ if (fs.existsSync(commandsPath)) {
 client.once(Events.ClientReady, () => {
     console.log(`\x1b[32m[SUKSES] Bot online sebagai ${client.user.tag}!\x1b[0m`);
     
-    // Jalankan pengecekan jadwal reminder (UTC+7 / Jakarta) & WhatsApp Bridge multi-server
+    // Jalankan pengecekan jadwal reminder (UTC+7 / Jakarta), WhatsApp Bridge, TempVoice & Music
     startReminderLoop(client);
     startWhatsAppBridge(client);
     initTempVoice(client).catch(err => console.error('[TEMPVOICE] Gagal inisialisasi:', err));
+    initMusic(client).catch(err => console.error('[MUSIC] Gagal inisialisasi:', err));
     console.log('\x1b[36m[INFO] Sistem Reminder UTC+7 (WIB) aktif.\x1b[0m');
 
     // Tampilkan daftar server yang dimasuki bot untuk memudahkan copy GUILD_ID
@@ -143,7 +149,7 @@ client.once(Events.ClientReady, () => {
     }
 });
 
-// Event menangani Slash Commands & Autocomplete (/ping, /help, /ask, /remind, /wa-update, dll)
+// Event menangani Slash Commands & Autocomplete (/ping, /help, /ask, /remind, /play, dll)
 client.on('interactionCreate', async (interaction) => {
     // Tangani dropdown autocomplete (misalnya pemilihan grup JID pada /wa-update set)
     if (interaction.isAutocomplete()) {
@@ -158,15 +164,22 @@ client.on('interactionCreate', async (interaction) => {
         return;
     }
 
-    if (interaction.isButton() || interaction.isUserSelectMenu() || interaction.isModalSubmit()) {
+    if (
+        interaction.isButton() ||
+        interaction.isStringSelectMenu() ||
+        interaction.isUserSelectMenu() ||
+        interaction.isModalSubmit()
+    ) {
         try {
+            const handledMusic = await handleMusicComponentInteraction(interaction);
+            if (handledMusic) return;
             const handledTempVoice = await handleTempVoiceComponentInteraction(interaction);
             if (handledTempVoice) return;
             const handled = await handlePrivateRoomComponentInteraction(interaction);
             if (handled) return;
         } catch (err) {
-            console.error('Error saat menangani interaksi private room:', err);
-            const errorMsg = { content: '❌ Terjadi kesalahan saat memproses interaksi private room.', ephemeral: true };
+            console.error('Error saat menangani interaksi komponen:', err);
+            const errorMsg = { content: '❌ Terjadi kesalahan saat memproses interaksi.', ephemeral: true };
             if (interaction.replied || interaction.deferred) {
                 await interaction.followUp(errorMsg).catch(() => {});
             } else {
@@ -194,9 +207,9 @@ client.on('interactionCreate', async (interaction) => {
             ephemeral: true 
         };
         if (interaction.replied || interaction.deferred) {
-            await interaction.followUp(errorMsg);
+            await interaction.followUp(errorMsg).catch(() => {});
         } else {
-            await interaction.reply(errorMsg);
+            await interaction.reply(errorMsg).catch(() => {});
         }
     }
 });
@@ -285,6 +298,7 @@ client.on('messageCreate', async (message) => {
         storage.setGuildPrefix(message.guild.id, args);
         return message.reply(`✅ **Prefix bot berhasil diubah!** Sekarang gunakan \`${args}\` untuk perintah (contoh: \`${args}ask\`, \`${args}remind\`, \`${args}ping\`, \`${args}help\`).`);
     }
+
     // 2b. Perintah Auto-Role (Khusus Moderator/Admin): [prefix]autorole
     if (contentLower === `${prefix}autorole` || contentLower.startsWith(`${prefix}autorole `)) {
         return handleAutoRolePrefix(message, prefix);
@@ -305,6 +319,10 @@ client.on('messageCreate', async (message) => {
     if (contentLower === `${prefix}tv` || contentLower.startsWith(`${prefix}tv `)) {
         return handleTempVoicePrefix(message, prefix, 'tv');
     }
+
+    // 2e. Perintah Musik: [prefix]play, p, pause, resume, skip, s, stop, queue, q, loop, shuffle, clear, party
+    const handledMusicPrefix = await handleMusicPrefix(message, prefix);
+    if (handledMusicPrefix) return;
 
     // 3. Perintah Reminder (UTC+7 / Jakarta): [prefix]remind
     if (contentLower === `${prefix}remind` || contentLower.startsWith(`${prefix}remind `)) {

@@ -181,6 +181,24 @@ Mengambil gambar maupun video meme secara acak dari **Reddit** dan daftar **akun
 
 ---
 
+### 13. 🎵 Pemutar Musik (Spotify, YouTube, YouTube Music & Party Mode)
+Memutar musik otomatis di voice channel tempat pengguna berada dengan dukungan link **Spotify** *(track, album, artist)*, **YouTube**, **YouTube Music**, serta pencarian judul lagu *(menampilkan dropdown pilihan jika hasil pencarian ambigu)*. Dilengkapi tombol kontrol interaktif pada embed **Sedang Diputar**, antrean terpisah per user, serta **Party Mode** untuk berbagi antrean bersama teman.
+
+- **Slash Commands (`/music`):**
+  - `/music play query:<link/judul>` — Memutar lagu atau menambahkannya ke antrean
+  - `/music pause` / `resume` / `skip` / `stop` — Kontrol pemutaran lagu
+  - `/music queue` / `loop` / `shuffle` / `clear` — Mengelola antrean lagu pribadimu
+  - `/music party start` — Mengaktifkan Party Mode *(pemanggil menjadi host)*
+  - `/music party add user:<@user>` / `remove user:<@user>` — Menambah atau mengeluarkan teman dari Party Mode *(khusus host)*
+  - `/music party list` / `stop` — Melihat anggota atau menghentikan Party Mode
+- **Prefix Commands:**
+  - `[prefix]play <link/judul>` atau `[prefix]p <link/judul>`
+  - `[prefix]pause`, `[prefix]resume`, `[prefix]skip` (`[prefix]s`), `[prefix]stop`
+  - `[prefix]queue` (`[prefix]q`), `[prefix]loop [off|track|queue]`, `[prefix]shuffle`, `[prefix]clear`
+  - `[prefix]party start`, `[prefix]party add <@user>`, `[prefix]party remove <@user>`, `[prefix]party list`, `[prefix]party stop`
+
+---
+
 ## 🛠️ Langkah Pengaturan & Instalasi (Self-Hosting)
 
 ### 1. Konfigurasi di Discord Developer Portal

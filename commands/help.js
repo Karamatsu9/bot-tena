@@ -114,6 +114,32 @@ function buildHelpPages(prefix) {
             ]
         },
         {
+            title: '🎵 Pemutar Musik (Spotify, YouTube & Party Mode)',
+            shortLabel: 'Pemutar Musik & Party Mode',
+            emoji: '🎵',
+            summary: 'Putar lagu Spotify/YouTube/YTMusic, antrean per-user, & Party Mode',
+            fields: [
+                {
+                    name: 'Putar & Kontrol Lagu',
+                    value:
+                        `• \`/music play query:<link/judul>\` | \`${prefix}play <link/judul>\` (\`${prefix}p\`)\n` +
+                        `  Putar lagu dari link **Spotify** *(track, album, artist)*, **YouTube**, **YouTube Music**, atau pencarian judul *(jika hasil ambigu, muncul dropdown pilihan)*.\n` +
+                        `• \`/music pause\` / \`resume\` / \`skip\` / \`stop\` | \`${prefix}pause\` / \`resume\` / \`skip\` (\`${prefix}s\`) / \`stop\`\n` +
+                        `  Kontrol pemutaran *(bisa juga lewat tombol interaktif di embed **Sedang Diputar**)*.\n` +
+                        `• \`/music queue\` / \`loop\` / \`shuffle\` / \`clear\` | \`${prefix}queue\` (\`${prefix}q\`) / \`loop\` / \`shuffle\` / \`clear\`\n` +
+                        `  Kelola antrean pribadimu secara terpisah.`
+                },
+                {
+                    name: '🎉 Party Mode (Antrean Bersama)',
+                    value:
+                        '• Secara default, setiap user punya **antrean pribadi** yang diputar bergiliran.\n' +
+                        `• \`/music party start\` | \`${prefix}party start\` — Aktifkan Party Mode untuk berbagi antrean\n` +
+                        `• \`/music party add <@user>\` / \`remove <@user>\` | \`${prefix}party add\` / \`remove <@user>\` — Atur anggota party *(khusus host)*\n` +
+                        `• \`/music party list\` / \`stop\` | \`${prefix}party list\` / \`stop\` — Lihat anggota atau hentikan Party Mode`
+                }
+            ]
+        },
+        {
             title: '⚙️ Pengaturan Moderator & Admin',
             shortLabel: 'Pengaturan Moderator & Admin',
             emoji: '⚙️',
@@ -148,7 +174,6 @@ async function sendPaginatedHelp(target, guildId, user, client, isInteraction = 
     const buildEmbed = (pageIndex) => {
         const activePage = pages[pageIndex];
 
-        // Daftar kategori yang selalu tampil di awal setiap halaman
         const categoryOverview = pages
             .map((p, idx) =>
                 idx === pageIndex
@@ -227,7 +252,7 @@ async function sendPaginatedHelp(target, guildId, user, client, isInteraction = 
     }
 
     const collector = replyMsg.createMessageComponentCollector({
-        idle: 180_000 // Otomatis nonaktif setelah 3 menit tidak ada interaksi
+        idle: 180_000
     });
 
     collector.on('collect', async (i) => {
