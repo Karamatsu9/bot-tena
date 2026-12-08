@@ -23,3 +23,7 @@ wa_auth/
 
 # Zip files
 *.zip
+
+# yt-dlp binary
+yt-dlp
+yt-dlp.exe

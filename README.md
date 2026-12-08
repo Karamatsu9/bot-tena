@@ -213,7 +213,7 @@ Memutar musik otomatis di voice channel tempat pengguna berada dengan dukungan l
 3. Masuk ke menu **General Information** dan salin **Application ID** (`CLIENT_ID`).
 4. Masuk ke menu **OAuth2 → URL Generator** untuk membuat link undangan bot:
    - Centang **Scopes**: `bot` dan `applications.commands`.
-   - Centang **Bot Permissions**: `View Channels`, `Send Messages`, `Send Messages in Threads`, `Embed Links`, `Attach Files`, `Read Message History`, `Add Reactions`, `Manage Roles`, `Manage Channels`, dan `Move Members`.
+   - Centang **Bot Permissions**: `View Channels`, `Send Messages`, `Send Messages in Threads`, `Embed Links`, `Attach Files`, `Read Message History`, `Add Reactions`, `Manage Roles`, `Manage Channels`, `Move Members`, `Connect`, dan `Speak`.
 
 ### 2. Clone Repository & Install Dependencies
 ```bash

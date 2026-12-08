@@ -536,5 +536,13 @@ client.on(Events.ChannelDelete, async (channel) => {
     await handleChannelDelete(channel);
 });
 
+process.on('unhandledRejection', (reason) => {
+    console.error('[UNHANDLED REJECTION]', reason);
+});
+
+process.on('uncaughtException', (err) => {
+    console.error('[UNCAUGHT EXCEPTION]', err);
+});
+
 // Jalankan Bot
 client.login(process.env.DISCORD_TOKEN);
