@@ -9,6 +9,7 @@ const { Connectors } = require('shoukaku');
 const { Kazagumo } = require('kazagumo');
 
 const URL_REGEX = /^https?:\/\/(open\.spotify\.com|(www\.|music\.)?youtube\.com|youtu\.be)\//i;
+const IDLE_LEAVE_MS = 10 * 60 * 1000; // 10 menit
 const guildStates = new Map();
 
 function formatDuration(ms) {
@@ -24,7 +25,7 @@ function formatDuration(ms) {
 }
 
 // ==========================================
-// 1. Manajemen State & Antrean Per-User / Party
+// 1. Manajemen State, Antrean & Auto-Leave 10 Menit
 // ==========================================
 
 function getGuildState(guildId) {
@@ -41,9 +42,39 @@ function getGuildState(guildId) {
             loopMode: 'off',       // 'off' | 'track' | 'queue'
             nowPlayingMsg: null,
             currentTrack: null,
+            idleTimer: null,
         });
     }
     return guildStates.get(guildId);
+}
+
+function cancelIdleTimer(guildId) {
+    const state = guildStates.get(guildId);
+    if (state?.idleTimer) {
+        clearTimeout(state.idleTimer);
+        state.idleTimer = null;
+    }
+}
+
+function scheduleIdleLeave(client, guildId, textChannel) {
+    cancelIdleTimer(guildId);
+    const state = getGuildState(guildId);
+    state.idleTimer = setTimeout(async () => {
+        const player = client.kazagumo?.players.get(guildId);
+        // Jika ternyata sedang memutar lagu lagi, batalkan
+        if (player && (player.playing || player.paused)) {
+            return;
+        }
+        clearGuildMusicState(guildId);
+        if (player) {
+            await player.destroy().catch(() => {});
+        }
+        if (textChannel) {
+            textChannel
+                .send('⏳ Tidak ada lagu baru selama 10 menit. Bot keluar dari voice channel dan seluruh antrean dibersihkan.')
+                .catch(() => {});
+        }
+    }, IDLE_LEAVE_MS);
 }
 
 function enqueueTracks(guildId, userId, tracks) {
@@ -96,13 +127,19 @@ function shuffleArray(arr) {
 }
 
 function clearGuildMusicState(guildId) {
-    const state = getGuildState(guildId);
+    cancelIdleTimer(guildId);
+    const state = guildStates.get(guildId);
+    if (!state) return;
     state.userQueues.clear();
     state.userOrder = [];
+    state.party.enabled = false;
+    state.party.hostId = null;
+    state.party.members.clear();
     state.party.queue = [];
     state.loopMode = 'off';
     state.nowPlayingMsg = null;
     state.currentTrack = null;
+    guildStates.delete(guildId);
 }
 
 // ==========================================
@@ -257,6 +294,7 @@ async function initMusic(client) {
     });
 
     kazagumo.on('playerStart', async (player, track) => {
+        cancelIdleTimer(player.guildId);
         const state = getGuildState(player.guildId);
         state.currentTrack = track;
         const textChannel = client.channels.cache.get(player.textId);
@@ -295,8 +333,15 @@ async function initMusic(client) {
         state.currentTrack = null;
         const textChannel = client.channels.cache.get(player.textId);
         if (textChannel) {
-            textChannel.send('✅ Semua antrean lagu sudah selesai diputar.').catch(() => {});
+            textChannel
+                .send('✅ Semua antrean lagu sudah selesai diputar. Bot akan keluar otomatis jika tidak ada lagu baru dalam 10 menit.')
+                .catch(() => {});
         }
+        scheduleIdleLeave(client, player.guildId, textChannel);
+    });
+
+    kazagumo.on('playerDestroy', (player) => {
+        clearGuildMusicState(player.guildId);
     });
 
     kazagumo.on('playerException', (player, data) => {
@@ -312,6 +357,7 @@ async function initMusic(client) {
 }
 
 async function startOrEnqueue(client, guild, voiceChannel, textChannel, userId, tracks) {
+    cancelIdleTimer(guild.id);
     let player = client.kazagumo.players.get(guild.id);
     if (!player) {
         player = await client.kazagumo.createPlayer({
